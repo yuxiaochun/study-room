@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>预约自习室</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+        body { display: flex; height: 100vh; background-color: #f0f3f7; color: #333; }
+        
+        /* 左侧菜单栏 */
+        .sidebar { width: 240px; background-color: #1e3a61; color: #fff; display: flex; flex-direction: column; justify-content: space-between; padding: 20px 0; }
+        .menu-item { display: flex; align-items: center; padding: 15px 25px; cursor: pointer; color: #b0c4de; text-decoration: none; transition: all 0.3s; }
+        .menu-item:hover, .menu-item.active { background-color: #2c4e7e; color: #fff; }
+        .menu-item.active { border-left: 4px solid #4a90e2; }
+        .user-info { padding: 20px 25px; border-top: 1px solid #2c4e7e; display: flex; align-items: center; gap: 12px; }
+        .avatar { width: 40px; height: 40px; background-color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #1e3a61; font-weight: bold; }
+        .logout { font-size: 12px; color: #a0aec0; cursor: pointer; }
+
+        /* 右侧主内容区 */
+        .main-content { flex: 1; padding: 30px; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; }
+        .card { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        
+        /* 筛选区域 */
+        .filter-row { display: flex; flex-wrap: wrap; gap: 20px; }
+        .form-group { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 8px; }
+        .form-group label { font-weight: bold; font-size: 14px; }
+        select, input { padding: 10px; border: 1px solid #ccd6e0; border-radius: 6px; outline: none; font-size: 14px; width: 100%; }
+
+        /* 座位区域 */
+        .seats-container { display: flex; flex-direction: column; align-items: center; gap: 20px; position: relative; }
+        .grid-layout { display: grid; grid-template-columns: repeat(9, 1fr); gap: 12px; max-width: 600px; margin: 0 auto; }
+        .seat { width: 45px; height: 45px; border-radius: 8px; cursor: pointer; transition: transform 0.2s; position: relative; }
+        .seat:hover { transform: scale(1.05); }
+        
+        /* 座位状态颜色 */
+        .seat.available { background-color: #2ecc71; }
+        .seat.booked { background-color: #1f4068; cursor: not-allowed; }
+        .seat.disabled { background-color: #cccccc; cursor: not-allowed; }
+        .seat.selected { background-color: #3498db; border: 2px solid #fff; box-shadow: 0 0 8px #3498db; }
+        .seat.selected::after { content: '✓'; color: white; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-weight: bold; }
+
+        /* 图例与提交 */
+        .legend { display: flex; justify-content: center; gap: 20px; font-size: 14px; margin-top: 15px; }
+        .legend-item { display: flex; align-items: center; gap: 6px; }
+        .legend-box { width: 16px; height: 16px; border-radius: 4px; }
+        .btn-submit { display: block; width: 200px; margin: 20px auto 0; padding: 12px; background-color: #a8cbf5; color: #1e3a61; border: none; border-radius: 6px; font-weight: bold; font-size: 16px; cursor: pointer; transition: background 0.3s; text-align: center;}
+        .btn-submit.ready { background-color: #3498db; color: white; }
+    </style>
+</head>
+<body>
+
+    <!-- 左侧菜单栏 -->
+    <div class="sidebar">
+        <div>
+            <a href="#" class="menu-item">🏠 首页</a>
+            <a href="#" class="menu-item active">📍 预约自习室</a>
+            <a href="#" class="menu-item">📅 我的预约</a>
+            <a href="#" class="menu-item">⚠️ 违规记录</a>
+        </div>
+        <div class="user-info">
+            <div class="avatar">学</div>
+            <div>
+                <div>张同学</div>
+                <div class="logout">退出登录</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 右侧内容区 -->
+    <div class="main-content">
+        <!-- 筛选卡片 -->
+        <div class="card filter-row">
+            <div class="form-group">
+                <label>选择自习室</label>
+                <select id="roomSelect">
+                    <option value="A">A区 - 图书馆3楼自习室</option>
+                    <option value="B" selected>B区 - 教学楼501自习室</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>选择日期</label>
+                <input type="date" id="dateInput" value="2026-06-24">
+            </div>
+            <div class="form-group">
+                <label>选择时段</label>
+                <select>
+                    <option>09:00 - 12:00</option>
+                    <option>13:00 - 16:00</option>
+                    <option>18:00 - 21:00</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- 选座卡片 -->
+        <div class="card seats-container">
+            <div class="grid-layout" id="seatsGrid">
+                <!-- 由 JS 动态生成座位 -->
+            </div>
+
+            <!-- 图例说明 -->
+            <div class="legend">
+                <div class="legend-item"><div class="legend-box available"></div>可用</div>
+                <div class="legend-item"><div class="legend-box booked"></div>已预约</div>
+                <div class="legend-item"><div class="legend-box disabled"></div>不供预约</div>
+                <div class="legend-item"><div class="legend-box selected"></div>你的选择</div>
+            </div>
+
+            <button class="btn-submit" id="submitBtn" disabled>确认预约</button>
+        </div>
+    </div>
+
+    <script>
+        // 模拟座位数据状态：0-不供预约，1-可用，2-已预约
+        const seatMockData = [
+            1,1,1,1,2,2,0,0,0,
+            1,2,2,1,1,2,2,0,0,
+            1,1,1,1,1,1,1,0,0,
+            1,1,1,1,1,2,2,2,2,
+            1,1,0,2,2,2,2,0,0,
+            1,2,2,2,0,0,0,0,0
+        ];
+
+        const grid = document.getElementById('seatsGrid');
+        const submitBtn = document.getElementById('submitBtn');
+        let selectedSeatIndex = null;
+
+        // 渲染生成座位
+        seatMockData.forEach((status, index) => {
+            const seat = document.createElement('div');
+            seat.classList.add('seat');
+            
+            if (status === 0) seat.classList.add('disabled');
+            else if (status === 1) {
+                seat.classList.add('available');
+                // 绑定点击事件
+                seat.addEventListener('click', () => selectSeat(seat, index));
+            } 
+            else if (status === 2) seat.classList.add('booked');
+
+            grid.appendChild(seat);
+        });
+
+        // 选中座位逻辑
+        function selectSeat(seatElement, index) {
+            // 清除之前选中的
+            const previousSelected = document.querySelector('.seat.selected');
+            if (previousSelected) previousSelected.classList.remove('selected');
+
+            if (selectedSeatIndex === index) {
+                // 如果点的是同个座位，则取消选中
+                selectedSeatIndex = null;
+                submitBtn.disabled = true;
+                submitBtn.classList.remove('ready');
+            } else {
+                // 选中新座位
+                seatElement.classList.add('selected');
+                selectedSeatIndex = index;
+                submitBtn.disabled = false;
+                submitBtn.classList.add('ready');
+            }
+        }
+
+        // 点击提交按钮
+        submitBtn.addEventListener('click', () => {
+            if (selectedSeatIndex !== null) {
+                alert(`预约成功！您已成功锁定 B区 编号为 ${selectedSeatIndex + 1} 的座位。`);
+            }
+        });
+    </script>
+</body>
+</html>

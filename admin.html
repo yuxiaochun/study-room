@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>自习室管理系统 - 管理员后台</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+        body { display: flex; height: 100vh; background-color: #f0f3f7; color: #333; }
+        
+        /* 左侧导航栏 */
+        .sidebar { width: 240px; background-color: #1e3a61; color: #fff; display: flex; flex-direction: column; justify-content: space-between; padding: 20px 0; flex-shrink: 0; }
+        .brand { padding: 0 25px 20px 25px; border-bottom: 1px solid #2c4e7e; font-size: 18px; font-weight: bold; letter-spacing: 1px; }
+        .menu-group { margin-top: 15px; }
+        .menu-item { display: flex; align-items: center; padding: 15px 25px; cursor: pointer; color: #b0c4de; text-decoration: none; transition: all 0.3s; font-size: 15px; }
+        .menu-item:hover, .menu-item.active { background-color: #2c4e7e; color: #fff; }
+        .menu-item.active { border-left: 4px solid #4a90e2; background-color: #2c4e7e; }
+        .menu-item .icon { margin-right: 12px; width: 18px; text-align: center; }
+        
+        /* 右侧主内容区 */
+        .main-content { flex: 1; padding: 30px; overflow-y: auto; display: flex; flex-direction: column; gap: 25px; }
+        
+        /* 顶部核心数据卡片 */
+        .data-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+        .card { border-radius: 12px; padding: 20px; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 4px 15px rgba(0,0,0,0.08); text-align: center; }
+        .card .title { font-size: 16px; margin-bottom: 10px; font-weight: 500; opacity: 0.9; }
+        .card .number { font-size: 48px; font-weight: bold; }
+        
+        /* 卡片各自的主题颜色 */
+        .card.blue { background-color: #4a90e2; }
+        .card.green { background-color: #2ecc71; }
+        .card.orange { background-color: #f39c12; }
+        .card.red { background-color: #e74c3c; }
+
+        /* 下方数据表格区 */
+        .table-container { background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .table-title { font-size: 16px; font-weight: bold; margin-bottom: 18px; color: #1e3a61; display: flex; align-items: center; gap: 8px; }
+        
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
+        th, td { padding: 14px 16px; border-bottom: 1px solid #eef2f5; }
+        th { background-color: #f8fafc; color: #64748b; font-weight: 600; }
+        tr:hover { background-color: #f8fafc; }
+        
+        /* 状态标签样式 */
+        .status-badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 500; }
+        .status-badge.success { background-color: #e8f5e9; color: #2e7d32; }
+        .status-badge.warning { background-color: #fff3e0; color: #ef6c00; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div>
+            <div class="brand">自习室管理后台</div>
+            <div class="menu-group">
+                <a href="#" class="menu-item active"><span class="icon">📊</span>首页</a>
+                <a href="#" class="menu-item"><span class="icon">👥</span>用户管理</a>
+                <a href="#" class="menu-item"><span class="icon">🚪</span>自习室管理</a>
+                <a href="#" class="menu-item"><span class="icon">🪑</span>座位管理</a>
+                <a href="#" class="menu-item"><span class="icon">📝</span>预约记录</a>
+                <a href="#" class="menu-item"><span class="icon">⚠️</span>违规管理</a>
+                <a href="#" class="menu-item"><span class="icon">⚙️</span>系统设置</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-content">
+        
+        <div class="data-cards">
+            <div class="card blue">
+                <div class="title">今日预约</div>
+                <div class="number">156</div>
+            </div>
+            <div class="card green">
+                <div class="title">在馆人数</div>
+                <div class="number">89</div>
+            </div>
+            <div class="card orange">
+                <div class="title">空闲座位</div>
+                <div class="number">234</div>
+            </div>
+            <div class="card red">
+                <div class="title">违规记录</div>
+                <div class="number">12</div>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <div class="table-title">⏱️ 实时预约流转动态</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>序号</th>
+                        <th>姓名</th>
+                        <th>学号</th>
+                        <th>预约自习室</th>
+                        <th>预约时段</th>
+                        <th>座位号</th>
+                        <th>状态</th>
+                    </tr>
+                </thead>
+                <tbody id="adminTableBody">
+                    </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // 模拟后台动态数据流
+        const mockRecords = [
+            { id: 1, name: "张三", stubId: "20260101", room: "B区-教学楼501", time: "09:00 - 12:00", seat: "050", status: "在馆中" },
+            { id: 2, name: "李四", stubId: "20260105", room: "A区-图书馆3楼", time: "09:00 - 12:00", seat: "012", status: "在馆中" },
+            { id: 3, name: "王五", stubId: "20260211", room: "B区-教学楼501", time: "13:00 - 16:00", seat: "084", status: "待入馆" },
+            { id: 4, name: "赵六", stubId: "20260142", room: "C区-实验楼2楼", time: "13:00 - 16:00", seat: "023", status: "待入馆" },
+            { id: 5, name: "钱七", stubId: "20260309", room: "A区-图书馆3楼", time: "18:00 - 21:00", seat: "105", status: "待入馆" }
+        ];
+
+        const tbody = document.getElementById('adminTableBody');
+
+        // 渲染表格
+        mockRecords.forEach(record => {
+            const tr = document.createElement('tr');
+            
+            // 状态标签颜色转换
+            const badgeClass = record.status === '在馆中' ? 'success' : 'warning';
+
+            tr.innerHTML = `
+                <td>${record.id}</td>
+                <td><strong>${record.name}</strong></td>
+                <td>${record.stubId}</td>
+                <td>${record.room}</td>
+                <td>${record.time}</td>
+                <td><span style="color:#1e3a61; font-weight:bold;">${record.seat}</span></td>
+                <td><span class="status-badge ${badgeClass}">${record.status}</span></td>
+            `;
+            tbody.appendChild(tr);
+        });
+    </script>
+</body>
+</html>
